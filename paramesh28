@@ -1,0 +1,175 @@
+import java.util.*;
+
+public class HotelReservationSystem {
+    static class Room {
+        int roomId;
+        String type;
+        double price;
+        boolean available = true;
+
+        Room(int roomId, String type, double price) {
+            this.roomId = roomId;
+            this.type = type;
+            this.price = price;
+        }
+
+        @Override
+        public String toString() {
+            return "Room{" + "ID=" + roomId + ", Type=" + type + ", Price=" + price + ", Available=" + available + "}";
+        }
+    }
+
+    static class Customer {
+        int customerId;
+        String name;
+        boolean premium;
+
+        Customer(int customerId, String name, boolean premium) {
+            this.customerId = customerId;
+            this.name = name;
+            this.premium = premium;
+        }
+
+        @Override
+        public String toString() {
+            return "Customer{" + "ID=" + customerId + ", Name='" + name + "', Premium=" + premium + "}";
+        }
+    }
+
+    static class Booking {
+        int bookingId;
+        Room room;
+        Customer customer;
+        boolean active = true;
+
+        Booking(int bookingId, Room room, Customer customer) {
+            this.bookingId = bookingId;
+            this.room = room;
+            this.customer = customer;
+        }
+
+        @Override
+        public String toString() {
+            return "Booking{" + "ID=" + bookingId + ", Room=" + room.roomId + ", Customer=" + customer.name + ", Active=" + active + "}";
+        }
+    }
+
+    // Data stores
+    private static final List<Room> rooms = new ArrayList<>();
+    private static final List<Customer> customers = new ArrayList<>();
+    private static final List<Booking> bookings = new ArrayList<>();
+    private static int bookingCounter = 1;
+
+    // Add Room
+    private static void addRoom(Scanner sc) {
+        System.out.print("Enter Room ID: ");
+        int id = sc.nextInt();
+        System.out.print("Enter Room Type: ");
+        String type = sc.next();
+        System.out.print("Enter Room Price: ");
+        double price = sc.nextDouble();
+        rooms.add(new Room(id, type, price));
+        System.out.println("Room added successfully!");
+    }
+
+    // Add Customer
+    private static void addCustomer(Scanner sc) {
+        System.out.print("Enter Customer ID: ");
+        int id = sc.nextInt();
+        sc.nextLine();
+        System.out.print("Enter Customer Name: ");
+        String name = sc.nextLine();
+        System.out.print("Is Premium? (true/false): ");
+        boolean premium = sc.nextBoolean();
+        customers.add(new Customer(id, name, premium));
+        System.out.println("Customer added successfully!");
+    }
+
+    // Make Reservation
+    private static void makeReservation(Scanner sc) {
+        System.out.print("Enter Customer ID: ");
+        int cid = sc.nextInt();
+        Customer cust = customers.stream().filter(c -> c.customerId == cid).findFirst().orElse(null);
+        if (cust == null) {
+            System.out.println("Customer not found!");
+            return;
+        }
+        System.out.print("Enter Room ID: ");
+        int rid = sc.nextInt();
+        Room room = rooms.stream().filter(r -> r.roomId == rid && r.available).findFirst().orElse(null);
+        if (room == null) {
+            System.out.println("Room not available!");
+            return;
+        }
+        room.available = false;
+        Booking booking = new Booking(bookingCounter++, room, cust);
+        bookings.add(booking);
+        generateBill(booking);
+    }
+
+    // Cancel Reservation
+    private static void cancelReservation(Scanner sc) {
+        System.out.print("Enter Booking ID: ");
+        int bid = sc.nextInt();
+        Booking booking = bookings.stream().filter(b -> b.bookingId == bid && b.active).findFirst().orElse(null);
+        if (booking == null) {
+            System.out.println("Booking not found!");
+            return;
+        }
+        booking.active = false;
+        booking.room.available = true;
+        System.out.println("Reservation cancelled successfully!");
+    }
+
+    // Display Rooms
+    private static void displayRooms() {
+        if (rooms.isEmpty()) {
+            System.out.println("No rooms available.");
+        } else {
+            rooms.forEach(System.out::println);
+        }
+    }
+
+    // Generate Bill
+    private static void generateBill(Booking booking) {
+        double base = booking.room.price;
+        double discount = booking.customer.premium ? 0.1 * base : 0;
+        double tax = 0.05 * (base - discount);
+        double total = base - discount + tax;
+        System.out.println("\n--- Reservation Confirmed ---");
+        System.out.println("Booking ID: " + booking.bookingId);
+        System.out.println("Customer: " + booking.customer.name);
+        System.out.println("Room ID: " + booking.room.roomId + ", Price: " + booking.room.price);
+        System.out.println("Discount: " + discount);
+        System.out.println("Tax: " + tax);
+        System.out.println("Total Bill: " + total);
+        System.out.println("-----------------------------\n");
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        while (true) {
+            System.out.println("===== Hotel Reservation Menu =====");
+            System.out.println("1. Add Room");
+            System.out.println("2. Add Customer");
+            System.out.println("3. Make Reservation");
+            System.out.println("4. Cancel Reservation");
+            System.out.println("5. Display Rooms");
+            System.out.println("6. Exit");
+            System.out.print("Choose option: ");
+            int choice = sc.nextInt();
+            switch (choice) {
+                case 1 -> addRoom(sc);
+                case 2 -> addCustomer(sc);
+                case 3 -> makeReservation(sc);
+                case 4 -> cancelReservation(sc);
+                case 5 -> displayRooms();
+                case 6 -> {
+                    System.out.println("Exiting... Thank you!");
+                    return;
+                }
+                default -> System.out.println("Invalid choice!");
+            }
+        }
+    }
+}
